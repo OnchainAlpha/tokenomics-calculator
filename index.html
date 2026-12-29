@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tokenomics calculator | Onchain Bureau</title>
+    <meta
+      name="description"
+      content="Divide a fixed token supply among groups and spot unallocated or excess shares. Try the interactive JavaScript demo with fictional data, no wallet or signup."
+    />
+    <link rel="stylesheet" href="demo.css" />
+    <script src="model.js"></script>
+    <style>
+      :root {
+        --accent: #ffba86;
+      }
+      .grid {
+        margin-top: 24px;
+      }
+      .setting {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 6px;
+        margin-top: 18px;
+      }
+      .setting input {
+        grid-column: span 2;
+        width: 100%;
+      }
+      output {
+        order: 0;
+        font-size: 16px;
+        align-self: center;
+      }
+      .row {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      button {
+        border: 1px solid var(--line);
+        padding: 5px 12px;
+      }
+      .number {
+        color: var(--accent);
+        margin: 14px 0 8px;
+        overflow-wrap: anywhere;
+      }
+      .track {
+        margin: 14px 0 5px;
+      }
+      .track p {
+        display: flex;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: wrap;
+        font-size: 15px;
+        margin-bottom: 5px;
+      }
+      small {
+        font-size: 13px;
+        color: var(--subtle);
+      }
+      #stack {
+        display: flex;
+        height: 24px;
+        overflow: hidden;
+        border-radius: 4px;
+        margin: 18px 0;
+        background: var(--line);
+      }
+      #list p {
+        display: flex;
+        justify-content: space-between;
+        gap: 4px;
+        flex-wrap: wrap;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 15px;
+      }
+      #list span {
+        border-left: 4px solid;
+        padding-left: 9px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a class="brand" href="https://onchainbureau.com/">
+          <svg
+            aria-hidden="true"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 16 16"
+            width="32"
+            height="32"
+          >
+            <rect width="16" height="16" fill="#07090B" />
+            <path
+              fill="#F3F2ED"
+              d="M8,2L10.25,2C11.955,2 13,3.045 13,4.75L13,6.25L11.75,7.5L14,9L14,11.25C14,12.955 12.955,14 11.25,14L8,14ZM4.75,2L6,2L6,14L4.75,14C3.045,14 2,12.955 2,11.25L2,4.75C2,3.045 3.045,2 4.75,2Z"
+            />
+          </svg>
+          Onchain Bureau
+        </a>
+        <span class="tag">Web3 / Tokenomics</span>
+      </header>
+      <h1>Where does <em>the supply go?</em></h1>
+      <p class="lead">
+        Divide the supply of a fictional token among community grants, the team, liquidity and a
+        treasury. Check whether every token has a place.
+      </p>
+      <noscript>Turn on JavaScript to try the example.</noscript>
+      <section class="grid">
+        <article>
+          <div class="row">
+            <h2>Allocation plan</h2>
+            <button id="reset">Reset</button>
+          </div>
+          <div class="setting">
+            <label for="millions">Total supply</label
+            ><output id="millionsText" for="millions"></output
+            ><input type="range" min="1" max="250" step="1" value="50" id="millions" />
+          </div>
+          <div class="setting">
+            <label for="community">Community</label
+            ><output id="communityText" for="community"></output
+            ><input type="range" min="0" max="100" step="1" value="45" id="community" />
+          </div>
+          <div class="setting">
+            <label for="team">Team</label><output id="teamText" for="team"></output
+            ><input type="range" min="0" max="100" step="1" value="15" id="team" />
+          </div>
+          <div class="setting">
+            <label for="liquidity">Liquidity</label
+            ><output id="liquidityText" for="liquidity"></output
+            ><input type="range" min="0" max="100" step="1" value="10" id="liquidity" />
+          </div>
+          <div class="setting">
+            <label for="treasury">Treasury</label><output id="treasuryText" for="treasury"></output
+            ><input type="range" min="0" max="100" step="1" value="25" id="treasury" />
+          </div>
+        </article>
+        <article>
+          <h2>Token distribution</h2>
+          <div id="amount" class="number"></div>
+          <p id="subtitle"></p>
+          <div id="stack" aria-hidden="true"></div>
+          <div id="list"></div>
+        </article>
+      </section>
+      <p class="result" id="result" role="status"></p>
+      <p class="note">
+        An empty section of the bar represents unallocated supply. Above 100%, the bar shows how the
+        proposed total would be split. This model excludes vesting, minting and burns.
+      </p>
+    </main>
+    <footer>
+      <p>
+        Want the rest of the code?
+        <a href="mailto:info@onchainbureau.com?subject=GitHub%20%2F%20tokenomics-calculator"
+          >Email Onchain Bureau</a
+        >
+        or ask about joining <a href="https://t.me/web3bdhub">Web3 BD Hub</a> by referral.
+      </p>
+      <a href="https://onchainalpha.github.io/onchain-bureau-demos/">Try more Web3 demos ↗</a>
+    </footer>
+    <script>
+      const get = (id) => document.getElementById(id);
+      const show = (id, text) => {
+        get(id).textContent = text;
+      };
+      function render() {
+        const millions = Number(get("millions").value);
+        show("millionsText", millions.toLocaleString("en-US") + "M");
+        const community = Number(get("community").value);
+        show("communityText", community.toLocaleString("en-US") + "%");
+        const team = Number(get("team").value);
+        show("teamText", team.toLocaleString("en-US") + "%");
+        const liquidity = Number(get("liquidity").value);
+        show("liquidityText", liquidity.toLocaleString("en-US") + "%");
+        const treasury = Number(get("treasury").value);
+        show("treasuryText", treasury.toLocaleString("en-US") + "%");
+        const data = calculate(millions, community, team, liquidity, treasury);
+        const format = (n) => n.toLocaleString("en-US");
+        show("amount", data.percent + "% assigned");
+        show(
+          "subtitle",
+          data.percent > 100 ? "Shares of the proposed allocation" : "Shares of the total supply",
+        );
+        get("stack").replaceChildren();
+        get("list").replaceChildren();
+        data.amounts.forEach((value, i) => {
+          const color = ["#75eddf", "#ffba86", "#c3adff", "#9cc6ff"][i];
+          const band = document.createElement("span");
+          band.style.background = color;
+          band.style.width =
+            (100 * value) / Math.max(data.supply, data.supply - data.balance) + "%";
+          get("stack").append(band);
+          const row = document.createElement("p"),
+            name = document.createElement("span"),
+            num = document.createElement("strong");
+          name.textContent = ["Community", "Team", "Liquidity", "Treasury"][i];
+          name.style.borderColor = color;
+          num.textContent = format(value);
+          row.append(name, num);
+          get("list").append(row);
+        });
+        show(
+          "result",
+          data.balance === 0
+            ? "Balanced. All " + format(data.supply) + " tokens are allocated."
+            : data.balance > 0
+              ? format(data.balance) + " tokens remain unallocated."
+              : "Over budget by " +
+                format(-data.balance) +
+                " tokens. Reduce the proposed shares by " +
+                (data.percent - 100) +
+                " percentage points.",
+        );
+      }
+      for (const input of document.querySelectorAll("input"))
+        input.addEventListener("input", render);
+      get("reset").addEventListener("click", () => {
+        for (const input of document.querySelectorAll("input")) input.value = input.defaultValue;
+        render();
+      });
+      render();
+    </script>
+  </body>
+</html>
